@@ -1,56 +1,29 @@
-# Architecture
+# Kiến trúc VendorFlow
 
-## Runtime shape
+Ứng dụng React và TypeScript chạy cục bộ trong trình duyệt. Cấu trúc chính là
+menu phân hệ, màn hình danh sách hay hồ sơ, và panel xem nhanh đồng bộ với
+dòng đang chọn.
 
-```text
-Browser
-  ├─ React presentation components
-  ├─ page-level product workflows
-  ├─ typed domain model
-  └─ demo repository (localStorage)
-               │
-               └─ replaceable boundary
-                          │
-                    Supabase repository
-                          │
-            Postgres + Auth + Row Level Security
-```
+- `src/App.tsx` quản lý điều hướng, lựa chọn nhà cung cấp, bộ lọc và thao tác lưu.
+- `src/workspace/navigation.ts` khai báo thứ tự phân hệ và các màn hình con.
+- `src/workspace/model.ts` định nghĩa các giai đoạn, checklist, phát hiện mã số
+  thuế trùng, chuyển trạng thái và sự kiện lịch sử.
+- `src/workspace/demo.ts` tạo dữ liệu giả lập và đọc bộ hồ sơ localStorage.
+  Lần đầu mở phiên bản mới, hồ sơ tự thêm ở bản trước được giữ lại dưới dạng nháp.
+- `src/workspace/module-screen.tsx` chứa các lưới nghiệp vụ phụ. Các màn hình
+  RFQ, giá và PO là các bảng dữ liệu mẫu chỉ đọc.
 
-The current portfolio build intentionally ends at the demo repository. This
-keeps the public experience fast and deterministic while the domain model and
-database migration make the production path concrete.
+Luồng hồ sơ mua hàng là **Đang hoàn thiện → Chờ duyệt → Đang giao dịch**.
+Hồ sơ tiềm năng có thể vào đánh giá nguồn cung trước khi chuyển sang hoàn
+thiện. Khi duyệt hoặc gửi duyệt, mô hình kiểm tra checklist một lần nữa.
+Bước duyệt ngừng giao dịch tách khỏi bước gửi đề nghị.
 
-## Domain boundaries
+Điểm SRM lấy 35% giao đúng hạn, 30% chất lượng và 35% tuân thủ. Hệ thống hiển
+thị các thành phần điểm. Cảnh báo hết hạn tính theo ngày của kỳ demo để giữ
+kịch bản có thể lặp lại.
 
-- **Supplier master:** identity, category, owner, lifecycle and commercial data
-- **Performance:** delivery, quality, compliance and explainable risk score
-- **Sourcing:** RFQ lifecycle, invited suppliers, bids and award outcome
-- **Assurance:** reviews, evidence state, findings and renewal milestones
-- **Audit:** append-only activity events for material decisions
-
-## Why not copy the upstream monolith?
-
-The reference project combines a large amount of browser logic in one static
-HTML file and relies on database objects that are not present in its published
-migrations. VendorFlow starts with explicit typed boundaries, fictional data,
-automated checks and a zero-configuration demo. It is easier to review today
-and easier to move toward a production backend later.
-
-## Security posture for the backend phase
-
-- Authentication handled by Supabase Auth
-- Every business table scoped by `organization_id`
-- Membership-based Row Level Security on every tenant table
-- No service-role credential in the browser
-- Immutable activity events for sensitive workflow transitions
-- Private storage buckets and signed URLs for compliance evidence
-- Data retention and file malware scanning before production use
-
-## Next milestones
-
-1. Extract a repository interface and connect Supabase.
-2. Add email-based authentication and organization invites.
-3. Store evidence in a private bucket with expiring links.
-4. Add Playwright end-to-end coverage for onboarding and RFQ award.
-5. Introduce role-specific permissions for buyer, reviewer and finance users.
-6. Add Vietnamese UI copy through an i18n layer.
+`supabase/migrations/0001_core.sql` là bản phác thảo backend từ phiên bản
+đầu tiên. Trước khi tích hợp cần đồng bộ mô hình trạng thái và tài liệu, bổ sung
+kiểm tra quyền ở máy chủ, giao dịch phê duyệt và kiểm thử cách ly dữ liệu theo
+tổ chức. Vai trò, chứng từ mẫu và nhật ký trong bản demo hoạt động trên trình
+duyệt.

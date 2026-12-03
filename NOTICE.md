@@ -2,7 +2,7 @@
 
 VendorFlow is an original portfolio implementation by Sơn Nguyễn.
 
-The product problem was initially explored after reviewing the public
+The product workflow and navigation were informed by reviewing the public
 [`hungdoanqn/supplier_management`](https://github.com/hungdoanqn/supplier_management)
 repository by Hùng Đoàn. That repository did not include an open-source license
 when reviewed on 3 December 2026, so its source code, branding, credentials,

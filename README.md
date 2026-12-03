@@ -1,122 +1,52 @@
 # VendorFlow
 
-**Supplier intelligence for growing procurement teams.** VendorFlow brings
-supplier onboarding, sourcing, risk, compliance and spend analytics into one
-responsive workspace.
+VendorFlow là bản demo quản lý nhà cung cấp cho nhóm mua hàng. Màn hình mở vào
+**Danh sách nhà cung cấp**, với menu phân hệ bên trái, thanh thao tác và lưới vòng
+đời ở giữa, panel xem nhanh bên phải. Bấm tên nhà cung cấp để mở hồ sơ chi tiết.
 
-This is a portfolio project built around a real operational problem: supplier
-data is usually scattered across spreadsheets, inboxes and disconnected ERP
-screens. VendorFlow demonstrates how that workflow can become clear,
-measurable and pleasant to use.
+## Chạy demo
 
-> All companies, contacts, tax codes and commercial figures in the demo are
-> fictional. No production credentials or third-party business data are used.
-
-## What you can try
-
-- Executive dashboard with spend, savings, performance and risk signals
-- Searchable supplier master with status/risk filters and CSV export
-- Detailed supplier profile with delivery, quality and compliance KPIs
-- Supplier onboarding form persisted to browser storage
-- RFQ pipeline from draft through award
-- Risk action queue, evidence coverage and contract milestones
-- Procurement analytics and decision-oriented insights
-- Dark mode and responsive navigation for phone, tablet and desktop
-- One-click demo reset in Settings
-
-The public demo runs entirely in the browser. Supabase is an optional next-step
-data layer, not a prerequisite for reviewing the product.
-
-## Tech stack
-
-| Layer | Choice | Why |
-| --- | --- | --- |
-| UI | React 19 + TypeScript | Typed, component-driven product UI |
-| Build | Vite | Fast local feedback and optimized production build |
-| Visualization | Recharts | Accessible, responsive procurement charts |
-| Demo data | localStorage | Zero-setup reviewer experience |
-| Tests | Vitest | Fast unit coverage for supplier risk rules |
-| Backend blueprint | Supabase/Postgres | RLS-ready relational model and auditability |
-| Delivery | Vercel + GitHub Actions | Preview deploys and repeatable verification |
-
-## Run locally
-
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-Open [http://localhost:4173](http://localhost:4173).
+Mở [VendorFlow local](http://127.0.0.1:4173/). Ứng dụng chạy trong trình duyệt
+và lưu các thay đổi bằng localStorage. Tên công ty, mã số thuế, liên hệ, chứng từ
+và số tiền trong dữ liệu mẫu đều giả lập.
 
-Quality checks:
+## Luồng nghiệp vụ có thể thử
 
-```bash
+1. Chọn **Thêm NCC** và chọn hồ sơ tiềm năng hoặc hồ sơ mua hàng.
+2. Hoàn thiện thông tin pháp lý, người liên hệ, tài liệu đăng ký mẫu và kết quả
+   đánh giá thầu. Checklist trên hồ sơ cho biết các mục còn thiếu.
+3. Dùng vai trò **Mua hàng** để gửi duyệt. Chuyển sang **Duyệt hồ sơ** để phê
+   duyệt hoặc yêu cầu bổ sung. Mở tab **Lịch sử** để xem các bước đã thực hiện.
+4. Với NCC đang giao dịch, thử tạo đề nghị ngừng rồi quyết định bằng vai trò
+   duyệt.
+
+Tìm kiếm hỗ trợ tên có dấu và không dấu, mã NCC và mã số thuế demo. Bộ lọc vòng
+đời, nhóm hàng và CSV áp dụng theo danh sách đang hiển thị. Menu NCC còn có
+điểm sức khỏe SRM, điều kiện giao hàng, cờ thuế và cảnh báo tài liệu hết hạn.
+
+RFQ, giá và PO có các màn hình chỉ đọc chứa dữ liệu minh họa. Hai vai trò trên
+thanh đầu trang phục vụ việc trình bày luồng, với dữ liệu được lưu ở trình duyệt.
+Thư mục Supabase chứa mô hình phác thảo cho giai đoạn backend.
+
+## Kiểm tra
+
+```sh
 npm run lint
 npm test
 npm run build
 ```
 
-## Product decisions
+CI trên GitHub chạy cả ba lệnh. Xem [ghi chú kiến trúc](docs/architecture.md)
+và [kịch bản demo 5 phút](docs/portfolio-walkthrough.md).
 
-1. **Zero-friction demo first.** A hiring manager can open the product and use
-   it immediately without creating an account or provisioning a database.
-2. **Decision signals over CRUD.** Every page answers a procurement question:
-   where money goes, which partner needs attention, or what action comes next.
-3. **Fictional data by design.** Real vendor, employee and company information
-   never belongs in a public portfolio repository.
-4. **Progressive backend path.** The UI is deliberately isolated from the
-   persistence choice. The included Supabase schema supports a production
-   evolution without making the demo fragile.
-5. **Explainable risk.** The score uses visible delivery, quality and compliance
-   weights rather than a black-box label.
+## Ghi công
 
-Read [the architecture notes](docs/architecture.md) for boundaries and the
-[portfolio walkthrough](docs/portfolio-walkthrough.md) for a 5-minute interview
-demo script.
-
-## Risk model
-
-The supplier score is intentionally simple and explainable:
-
-```text
-score = on-time delivery × 35%
-      + quality          × 30%
-      + compliance       × 35%
-```
-
-- `80–100`: low risk
-- `65–79`: medium risk
-- `<65`: high risk
-
-The implementation clamps invalid inputs and is covered by unit tests.
-
-## Optional Supabase setup
-
-The `supabase/migrations/0001_core.sql` file defines organizations, memberships,
-suppliers, reviews, RFQs, bids and immutable activity events with row-level
-security. To connect it later:
-
-1. Create a Supabase project and run the migration.
-2. Copy `.env.example` to `.env.local`.
-3. Add the project URL and public anon key.
-4. Replace the demo repository with a Supabase repository implementing the same
-   `Supplier` interface.
-
-Never commit a service-role key or a real supplier dataset.
-
-## Deployment
-
-Import the repository into Vercel. The included configuration runs the standard
-Vite build and publishes `dist/`. Every push and pull request also runs lint,
-tests and a production build through GitHub Actions.
-
-## Provenance
-
-The supplier-management problem space was explored after reviewing Hùng Đoàn's
-public repository. Because that repository had no open-source license when
-reviewed, VendorFlow is a new implementation and does not redistribute its
-code, branding, data or history. See [NOTICE.md](NOTICE.md).
-
-## License
-
-VendorFlow's original source code is available under the [MIT License](LICENSE).
+Khung điều hướng và bài toán nghiệp vụ tham khảo dự án Supplier Management của
+anh Hùng. VendorFlow triển khai riêng bằng React và TypeScript, dùng nhận diện
+và dữ liệu mẫu riêng. Chi tiết trong [NOTICE.md](NOTICE.md). Mã VendorFlow sử
+dụng [giấy phép MIT](LICENSE).
