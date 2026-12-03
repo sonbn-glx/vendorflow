@@ -1,7 +1,7 @@
 # Demo VendorFlow trong 5 phút
 
 1. **Mở danh sách NCC.** Chọn một trạng thái ở hàng bộ lọc, chẳng hạn
-   **Chờ duyệt**. Bấm mã NCC để xem panel bên phải, rồi bấm **Mở hồ sơ**.
+   **Chờ duyệt**. Bấm mũi tên cuối dòng để xem panel bên phải, rồi bấm **Mở hồ sơ**.
 2. **Xem hồ sơ.** Đi qua tab pháp lý, liên hệ và đánh giá. Trở lại danh sách,
    mở hồ sơ **Dịch vụ Vườn Xanh** để mô tả cách checklist báo thông tin còn thiếu.
 3. **Thử duyệt.** Mở lại **Thực phẩm Cánh Đồng Mây** trong danh sách chờ duyệt.

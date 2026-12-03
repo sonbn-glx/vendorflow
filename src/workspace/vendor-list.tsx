@@ -1,16 +1,20 @@
-import { ArrowDown, ArrowUp, ChevronRight, PanelRightClose, ShieldAlert, ShieldCheck } from 'lucide-react'
+import {
+  ArrowDown, ArrowDownUp, ArrowUp, ArrowUpRight, Building2, Check, ChevronRight, ClipboardCheck,
+  Clock3, FilePenLine, PanelRight, Search, SearchX, ShieldAlert, ShieldCheck, X,
+} from 'lucide-react'
 import {
   actionLabels, availableActions, categories, formatMoney, matchesStage, missingItems,
 } from './model'
 import type { StageFilter, Vendor, VendorAction } from './model'
 import { Status } from './profile'
+import { VendorMark } from './vendor-mark'
 
-const stageCards: { key: StageFilter; label: string; sub: string }[] = [
-  { key: 'all', label: 'Tất cả', sub: 'Toàn bộ nhà cung cấp' },
-  { key: 'pending', label: 'Chờ duyệt', sub: 'Hồ sơ đã gửi' },
-  { key: 'draft', label: 'Đang hoàn thiện', sub: 'Đang bổ sung thông tin' },
-  { key: 'active', label: 'Đang giao dịch', sub: 'Đủ điều kiện mua hàng' },
-  { key: 'sourcing', label: 'Đang tìm nguồn', sub: 'Tiềm năng / Đang đánh giá' },
+const stageCards: { key: StageFilter; label: string; icon: typeof Building2 }[] = [
+  { key: 'all', label: 'Tất cả NCC', icon: Building2 },
+  { key: 'pending', label: 'Chờ duyệt', icon: Clock3 },
+  { key: 'draft', label: 'Đang hoàn thiện', icon: FilePenLine },
+  { key: 'active', label: 'Đang giao dịch', icon: ClipboardCheck },
+  { key: 'sourcing', label: 'Đang tìm nguồn', icon: Search },
 ]
 
 export type SortKey = 'name' | 'code'
@@ -20,24 +24,22 @@ export function Lifecycle({ vendors, stage, onStage }: {
   stage: StageFilter
   onStage: (stage: StageFilter) => void
 }) {
-  return <>
-    <div className="stage-grid" aria-label="Lọc vòng đời">
-      {stageCards.map(card => <button className={'stage-card stage-' + card.key} key={card.key} aria-pressed={stage === card.key} onClick={() => onStage(card.key)}>
-        <span>{card.label}</span>
-        <strong>{vendors.filter(vendor => matchesStage(vendor.stage, card.key)).length}</strong>
-        <small>{card.sub}</small>
-      </button>)}
-    </div>
-    <div className="process-line" aria-label="Luồng phê duyệt">
-      <span>Luồng hồ sơ</span><strong>Đang hoàn thiện</strong><ChevronRight size={14}/><strong>Chờ duyệt</strong><ChevronRight size={14}/><strong>Đang giao dịch</strong>
-    </div>
-  </>
+  return <div className="stage-grid lifecycle-grid" aria-label="Lọc vòng đời">
+    {stageCards.map(({ key, label, icon: Icon }) => <button className={'stage-card stage-' + key} key={key} aria-pressed={stage === key} onClick={() => onStage(key)}>
+      <span className="stage-icon"><Icon size={17} aria-hidden="true"/></span>
+      <span className="stage-caption">{label}</span>
+      <strong>{vendors.filter(vendor => matchesStage(vendor.stage, key)).length}</strong>
+    </button>)}
+  </div>
 }
 
-export function VendorTable({ vendors, selected, sort, onSort, onSelect, onOpen }: {
+export function VendorTable({ vendors, selected, sort, total, expanded, onClear, onSort, onSelect, onOpen }: {
   vendors: Vendor[]
   selected: string | null
   sort: { key: SortKey; ascending: boolean }
+  total: number
+  expanded: boolean
+  onClear: () => void
   onSort: (key: SortKey) => void
   onSelect: (id: string) => void
   onOpen: (id: string) => void
@@ -46,44 +48,66 @@ export function VendorTable({ vendors, selected, sort, onSort, onSelect, onOpen 
     const active = sort.key === key
     return <th scope="col" aria-sort={active ? sort.ascending ? 'ascending' : 'descending' : 'none'}>
       <button className="column-button" onClick={() => onSort(key)}>{label}
-        {active && (sort.ascending ? <ArrowUp size={12}/> : <ArrowDown size={12}/>)}
+        {active ? (sort.ascending ? <ArrowUp size={12}/> : <ArrowDown size={12}/>) : <ArrowDownUp size={12} aria-hidden="true"/>}
       </button>
     </th>
   }
 
   return <>
-    <div className="data-scroll">
-      <table className="data-grid vendors-grid">
+    <div className="data-scroll" tabIndex={expanded ? 0 : undefined} role={expanded ? 'region' : undefined} aria-label={expanded ? 'Cuộn ngang để xem tất cả cột' : undefined}>
+      <table className={'data-grid vendors-grid' + (expanded ? ' expanded-grid' : '')}>
         <thead><tr>
-          {sortHeader('code', 'Mã NCC')}{sortHeader('name', 'Tên nhà cung cấp')}
-          <th scope="col">Mã POS</th><th scope="col">Trạng thái</th><th scope="col">Hồ sơ còn thiếu</th>
-          <th scope="col">Mã số thuế</th><th scope="col">Nhóm hàng</th><th scope="col">Phân khúc</th>
-          <th scope="col">Rủi ro</th>
+          {sortHeader('name', 'Nhà cung cấp')}
+          <th scope="col">Trạng thái</th><th scope="col" className="col-category">Nhóm hàng</th>
+          <th scope="col" className="col-checklist">Hồ sơ</th><th scope="col" className="col-risk">Rủi ro</th>
+          {expanded && <>
+            {sortHeader('code', 'Mã NCC')}
+            <th scope="col">Mã POS</th><th scope="col">Mã số thuế</th><th scope="col">Phân khúc</th>
+          </>}
+          <th scope="col" className="col-preview"><span className="sr-only">Xem nhanh</span></th>
         </tr></thead>
         <tbody>{vendors.map(vendor => {
           const chosen = vendor.id === selected
           const missing = missingItems(vendor).length
-          return <tr key={vendor.id} className={chosen ? 'selected-row' : undefined}
-            onClick={() => onSelect(vendor.id)} onDoubleClick={() => onOpen(vendor.id)}>
-            <td><button className="record-code" aria-label={'Xem nhanh ' + vendor.name} aria-pressed={chosen} onClick={event => {
+          const risk = vendor.taxFlag ? 'Cờ thuế demo' : vendor.spend > vendor.capital ? 'Mua vượt vốn' : ''
+          return <tr key={vendor.id} className={chosen ? 'selected-row' : undefined} onClick={() => onSelect(vendor.id)}>
+            <td className="identity-cell">
+              <div className="vendor-identity">
+                <VendorMark name={vendor.name} category={vendor.category}/>
+                <div>
+                  <button className="record-title" onClick={event => {
+                    event.stopPropagation()
+                    onOpen(vendor.id)
+                  }}>{vendor.name}</button>
+                  <span className="record-code">{vendor.code}</span>
+                </div>
+              </div>
+            </td>
+            <td><Status stage={vendor.stage}/></td>
+            <td className="col-category">{categories[vendor.category]}</td>
+            <td className="col-checklist">{missing ? <span className="checklist-missing">Thiếu {missing} mục</span> : <span className="checklist-ready"><Check size={14} aria-hidden="true"/> Đầy đủ</span>}</td>
+            <td className="col-risk">{risk ? <span className="risk-label" title={risk}><ShieldAlert size={14} aria-hidden="true"/><span>{risk}</span></span> : <span className="muted">—</span>}</td>
+            {expanded && <>
+              <td className="mono">{vendor.code}</td>
+              <td className="mono">{vendor.posCode || '—'}</td>
+              <td className="mono">{vendor.taxCode || '—'}</td>
+              <td>{vendor.segment}</td>
+            </>}
+            <td className="col-preview"><button className="icon-only preview-button" aria-label={'Xem nhanh ' + vendor.name} title="Xem nhanh" aria-pressed={chosen} onClick={event => {
               event.stopPropagation()
               onSelect(vendor.id)
-            }}>{vendor.code}</button></td>
-            <td><button className="record-title" onClick={event => {
-              event.stopPropagation()
-              onOpen(vendor.id)
-            }}>{vendor.name}</button></td>
-            <td className="mono">{vendor.posCode || '—'}</td>
-            <td><Status stage={vendor.stage}/></td>
-            <td><span className={missing ? 'text-alert' : 'text-good'}>{missing}</span></td>
-            <td className="mono">{vendor.taxCode || '—'}</td>
-            <td>{categories[vendor.category]}</td><td>{vendor.segment}</td>
-            <td>{vendor.taxFlag ? <span className="text-alert">Cờ thuế demo</span> : vendor.spend > vendor.capital ? <span className="text-alert">Mua vượt vốn</span> : '—'}</td>
+            }}><ChevronRight size={17}/></button></td>
           </tr>
         })}</tbody>
       </table>
     </div>
-    {vendors.length ? <div className="grid-footer">{vendors.length} nhà cung cấp</div> : <p className="empty">Không có nhà cung cấp phù hợp với bộ lọc.</p>}
+    {vendors.length ? <div className="grid-footer">Hiển thị <strong>{vendors.length}</strong> / <strong>{total}</strong> nhà cung cấp</div> :
+      <div className="empty vendor-empty">
+        <span className="empty-icon"><SearchX size={22} aria-hidden="true"/></span>
+        <strong>Không tìm thấy nhà cung cấp</strong>
+        <p>Thử từ khóa khác hoặc bỏ bộ lọc đang áp dụng.</p>
+        <button className="button" onClick={onClear}>Xóa bộ lọc</button>
+      </div>}
   </>
 }
 
@@ -96,12 +120,14 @@ export function FactBox({ vendor, onClose, onOpen, onAction, canAct }: {
 }) {
   const missing = vendor ? missingItems(vendor) : []
   return <aside className="factbox" aria-label="Chi tiết nhà cung cấp">
-    <div className="fact-heading"><strong>Chi tiết NCC</strong><button className="icon-only" aria-label="Đóng panel chi tiết" onClick={onClose}><PanelRightClose size={17}/></button></div>
-    {!vendor ? <p className="fact-empty">Chọn một dòng trong danh sách để xem thông tin.</p> : <>
-      <div className="fact-section">
-        <span className="mono meta">{vendor.code}</span><h2>{vendor.name}</h2>
+    <div className="fact-heading"><PanelRight size={17} aria-hidden="true"/><strong>Chi tiết nhà cung cấp</strong><button className="icon-only" aria-label="Đóng panel chi tiết" onClick={onClose}><X size={17}/></button></div>
+    {!vendor ? <div className="fact-empty"><span className="empty-icon"><Building2 size={20}/></span><p>Chọn một dòng trong danh sách để xem thông tin.</p></div> : <>
+      <div className="fact-section fact-identity">
+        <VendorMark name={vendor.name} category={vendor.category} size="large"/>
+        <h2>{vendor.name}</h2>
+        <div className="fact-meta"><span className="mono meta">{vendor.code}</span><span>{categories[vendor.category]}</span></div>
         <Status stage={vendor.stage}/>
-        <button className="button fact-open" onClick={onOpen}>Mở hồ sơ <ChevronRight size={14}/></button>
+        <button className="button fact-open" onClick={onOpen}>Mở hồ sơ <ArrowUpRight size={15}/></button>
       </div>
       <div className="fact-section">
         <h3>Rủi ro thuế</h3>

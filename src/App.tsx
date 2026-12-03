@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowDownToLine, Building2, ChevronRight, Menu, PanelRight, Plus, Search, X,
+  ArrowDownToLine, ArrowUpRight, Building2, ChevronRight, CircleCheck, Columns3, FlaskConical,
+  Layers3, Menu, PanelLeftClose, PanelLeftOpen, PanelRight, Plus, Search, SlidersHorizontal, UserRound, X,
 } from 'lucide-react'
 import { demoVendors, loadVendors, vendorStorageKey } from './workspace/demo'
 import {
@@ -17,7 +18,7 @@ import type { SortKey } from './workspace/vendor-list'
 import { exportVendors } from './workspace/csv'
 
 const descriptions: Partial<Record<Screen, string>> = {
-  vendors: 'Theo dõi hồ sơ từ lúc tìm nguồn đến khi được phép giao dịch.',
+  vendors: 'Quản lý hồ sơ, tình trạng phê duyệt và rủi ro nhà cung cấp.',
   health: 'Điểm sức khỏe từ giao đúng hạn, chất lượng và tuân thủ.',
   tax: 'Cờ rủi ro trong danh sách mã số thuế mô phỏng.',
   expiry: 'Tài liệu quá hạn hoặc hết hạn trong 60 ngày kể từ kỳ dữ liệu mẫu.',
@@ -40,6 +41,8 @@ function App() {
   const [query, setQuery] = useState('')
   const [stage, setStage] = useState<StageFilter>('all')
   const [category, setCategory] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [showAllColumns, setShowAllColumns] = useState(false)
   const [sort, setSort] = useState<{ key: SortKey; ascending: boolean }>({ key: 'code', ascending: true })
   const [profile, setProfile] = useState<{ vendor: Vendor; isNew: boolean } | null>(null)
   const [tab, setTab] = useState<ProfileTab>('legal')
@@ -56,12 +59,21 @@ function App() {
   const visible = matching.filter(vendor => matchesStage(vendor.stage, stage))
     .sort((a, b) => a[sort.key].localeCompare(b[sort.key], 'vi', { numeric: true }) * (sort.ascending ? 1 : -1))
   const selected = visible.find(vendor => vendor.id === selectedId)
+  const extraStage = ['prospective', 'inactive', 'rejected'].includes(stage) ? stage : ''
+  const activeFilters = Number(Boolean(category)) + Number(Boolean(extraStage))
+  const showTopSearch = !profile && !['vendors', 'overview', 'analytics', 'settings'].includes(screen)
+  const profileId = profile?.vendor.id
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [screen, profileId])
 
   useEffect(() => {
     function closeMenus(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setFlyoutId(null)
         setMobileMenu(false)
+        setFiltersOpen(false)
       }
     }
     window.addEventListener('keydown', closeMenus)
@@ -152,16 +164,24 @@ function App() {
     if (persist(demoVendors, 'Đã khôi phục dữ liệu mẫu.')) setSelectedId(null)
   }
 
+  function clearFilters() {
+    setCategory('')
+    setStage('all')
+    setQuery('')
+  }
+
   return <div className="erp">
     <header className="erp-top">
       <button className="icon-only menu-mobile" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Mở điều hướng" aria-expanded={mobileMenu}><Menu size={20}/></button>
-      <div className="brand-lockup"><span className="brand-symbol">VF</span><div><strong>Mua hàng &amp; Nguồn cung</strong><span>VendorFlow</span></div></div>
-      <label className="top-search"><Search size={17}/><input type="search" aria-label="Tìm trong màn hình hiện tại"
-        placeholder="Tìm trong màn hình hiện tại…" value={query} onChange={event => setQuery(event.target.value)}
-        disabled={Boolean(profile) || ['overview', 'analytics', 'settings'].includes(screen)}/></label>
+      <div className="brand-lockup">
+        <span className="brand-symbol"><Layers3 size={20} strokeWidth={2.4} aria-hidden="true"/></span>
+        <div className="brand-name"><strong>VendorFlow</strong><span>Mua hàng &amp; Nguồn cung</span></div>
+      </div>
+      {showTopSearch && <label className="top-search search-field"><Search size={17} aria-hidden="true"/><input type="search" aria-label="Tìm trong màn hình hiện tại"
+        placeholder="Tìm trong màn hình hiện tại…" value={query} onChange={event => setQuery(event.target.value)}/></label>}
       <div className="top-tools">
-        <span className="demo-tag">Dữ liệu demo</span>
-        <label className="role-field"><span>Vai trò demo</span><select aria-label="Vai trò demo" value={role} onChange={event => setRole(event.target.value as Role)}>
+        <span className="demo-tag"><FlaskConical size={14} aria-hidden="true"/> Dữ liệu demo</span>
+        <label className="role-field"><UserRound size={15} aria-hidden="true"/><select aria-label="Vai trò demo" value={role} onChange={event => setRole(event.target.value as Role)}>
           <option value="buyer">Mua hàng</option><option value="reviewer">Duyệt hồ sơ</option>
         </select></label>
       </div>
@@ -169,7 +189,9 @@ function App() {
     <div className="erp-body">
       {mobileMenu && <button className="mobile-scrim" aria-label="Đóng điều hướng" onClick={() => setMobileMenu(false)}/>}
       <aside className={['nav-rail', navCollapsed ? 'collapsed' : '', mobileMenu ? 'mobile-open' : ''].join(' ')}>
-        <div className="rail-head"><span>Điều hướng</span><button className="icon-only rail-toggle" aria-label={navCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'} onClick={() => { setNavCollapsed(!navCollapsed); setFlyoutId(null) }}><Menu size={16}/></button></div>
+        <div className="rail-head"><span>Không gian làm việc</span><button className="icon-only rail-toggle" aria-label={navCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'} onClick={() => { setNavCollapsed(!navCollapsed); setFlyoutId(null) }}>
+          {navCollapsed ? <PanelLeftOpen size={16}/> : <PanelLeftClose size={16}/>}
+        </button></div>
         <nav className="module-nav" aria-label="Phân hệ">
           {modules.map(({ id, label, icon: Icon, groups }, index) => {
             const expandable = Boolean(groups[0].title)
@@ -186,12 +208,12 @@ function App() {
             </div>
           })}
         </nav>
-        <div className="rail-footer"><Building2 size={16}/><div><strong>Không gian mẫu</strong><span>Kỳ dữ liệu {formatDate(demoDate)}</span></div></div>
+        <div className="rail-footer"><span className="rail-footer-icon"><FlaskConical size={15} aria-hidden="true"/></span><div><strong>Kỳ dữ liệu demo</strong><span>{formatDate(demoDate)}</span></div></div>
       </aside>
       {flyout && <>
         <button className="fly-scrim" aria-label="Đóng menu" onClick={() => setFlyoutId(null)}/>
         <section className="module-flyout" aria-label={'Menu ' + flyout.label.toLowerCase()}>
-          <header><h2>{flyout.label}</h2><button className="icon-only" aria-label="Đóng menu phân hệ" onClick={() => setFlyoutId(null)}><X size={18}/></button></header>
+          <header><span className="flyout-icon"><flyout.icon size={19} aria-hidden="true"/></span><h2>{flyout.label}</h2><button className="icon-only" aria-label="Đóng menu phân hệ" onClick={() => setFlyoutId(null)}><X size={18}/></button></header>
           <div className="fly-groups">{flyout.groups.map(group => <div key={group.title}>
             <h3>{group.title}</h3>
             {group.items.map(item => <button key={item} aria-current={item === screen ? 'page' : undefined} onClick={() => changeScreen(item)}>{captions[item]}<ChevronRight size={14}/></button>)}
@@ -201,17 +223,20 @@ function App() {
 
       <main className="workspace">
         {feedback && <div className={'feedback' + (feedback.error ? ' error' : '')} role={feedback.error ? 'alert' : 'status'}>
-          <span>{feedback.message}</span><button className="icon-only" aria-label="Đóng thông báo" onClick={() => setFeedback(null)}><X size={16}/></button>
+          <span>{!feedback.error && <CircleCheck size={17} aria-hidden="true"/>}{feedback.message}</span><button className="icon-only" aria-label="Đóng thông báo" onClick={() => setFeedback(null)}><X size={16}/></button>
         </div>}
         {profile ? <VendorProfile key={profile.vendor.id + (profile.vendor.history[0]?.id ?? '')}
           initial={profile.vendor} isNew={profile.isNew} tab={tab} onTab={setTab}
           onSave={saveProfile} onClose={() => { setProfile(null); setFeedback(null) }}
           onAction={action => runAction(profile.vendor, action)} canAct={canAct}/>
           : <>
-            <nav className="breadcrumb" aria-label="Đường dẫn"><span>Không gian làm việc</span><ChevronRight size={13}/><span>{currentModule.label}</span></nav>
-            <div className="page-heading">
-              <div><h1>{captions[screen]}</h1>{descriptions[screen] && <p>{descriptions[screen]}</p>}</div>
-              {screen === 'vendors' && <button className="button primary" onClick={() => setChoiceOpen(true)}><Plus size={17}/> Thêm NCC</button>}
+            <nav className="breadcrumb" aria-label="Đường dẫn"><span>Mua hàng &amp; Nguồn cung</span><ChevronRight size={13} aria-hidden="true"/><span aria-current="location">{currentModule.label}</span></nav>
+            <div className={'page-heading' + (screen === 'vendors' ? ' supplier-heading' : '')}>
+              <div className="heading-main">
+                {screen === 'vendors' && <span className="heading-icon"><Building2 size={25} aria-hidden="true"/></span>}
+                <div><h1>{captions[screen]}</h1>{descriptions[screen] && <p>{descriptions[screen]}</p>}</div>
+              </div>
+              {screen === 'vendors' && <button className="button primary add-vendor-button" onClick={() => setChoiceOpen(true)}><Plus size={17}/> Thêm NCC</button>}
             </div>
             {['vendors', 'health'].includes(screen) && <nav className="tabs" aria-label="Nhóm màn hình nhà cung cấp">
               <button aria-current={screen === 'vendors' ? 'page' : undefined} onClick={() => changeScreen('vendors')}>Hồ sơ &amp; vòng đời</button>
@@ -221,19 +246,31 @@ function App() {
               <Lifecycle vendors={matching} stage={stage} onStage={setStage}/>
               <section className="panel vendor-panel" aria-label="Bảng nhà cung cấp">
                 <div className="table-toolbar">
+                  <label className="search-field table-search"><Search size={17} aria-hidden="true"/>
+                    <input type="search" aria-label="Tìm nhà cung cấp" placeholder="Tìm tên, mã NCC hoặc mã số thuế…" value={query} onChange={event => setQuery(event.target.value)}/>
+                  </label>
+                  <button className="button" aria-expanded={filtersOpen} aria-controls="vendor-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
+                    <SlidersHorizontal size={16}/> Bộ lọc{activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
+                  </button>
+                  <div className="table-actions">
+                    <button className="button column-toggle" title="Hiện mã NCC, mã POS, mã thuế và phân khúc" aria-label="Hiện đủ cột" aria-pressed={showAllColumns} onClick={() => setShowAllColumns(!showAllColumns)}>
+                      <Columns3 size={16}/> <span>Cột</span>
+                    </button>
+                    <button className="button" aria-label="Xuất CSV" title="Xuất CSV" onClick={() => exportVendors(visible)} disabled={!visible.length}><ArrowDownToLine size={16}/> <span>Xuất CSV</span></button>
+                    <button className="button detail-toggle" aria-label="Chi tiết" title="Mở panel chi tiết" aria-pressed={factOpen} onClick={() => setFactOpen(!factOpen)}><PanelRight size={16}/> <span>Chi tiết</span></button>
+                  </div>
+                </div>
+                {filtersOpen && <div className="filter-bar" id="vendor-filters">
                   <label>Nhóm hàng<select value={category} onChange={event => setCategory(event.target.value)}>
                     <option value="">Tất cả nhóm</option>{Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                   </select></label>
-                  <label>Trạng thái khác<select value={['prospective', 'inactive', 'rejected'].includes(stage) ? stage : ''}
-                    onChange={event => setStage((event.target.value || 'all') as StageFilter)}>
+                  <label>Trạng thái khác<select value={extraStage} onChange={event => setStage((event.target.value || 'all') as StageFilter)}>
                     <option value="">Chọn trạng thái</option><option value="prospective">Đang đánh giá</option><option value="inactive">Tạm ngưng</option><option value="rejected">Đã loại</option>
                   </select></label>
-                  <div className="table-actions">
-                    <button className="button" onClick={() => exportVendors(visible)} disabled={!visible.length}><ArrowDownToLine size={15}/> Xuất CSV</button>
-                    <button className="button detail-toggle" aria-pressed={factOpen} onClick={() => setFactOpen(!factOpen)}><PanelRight size={16}/> Chi tiết</button>
-                  </div>
-                </div>
+                  <button className="button quiet" onClick={clearFilters}>Xóa bộ lọc</button>
+                </div>}
                 <VendorTable vendors={visible} selected={selected?.id ?? null} sort={sort}
+                  total={vendors.length} expanded={showAllColumns} onClear={clearFilters}
                   onSort={key => setSort({ key, ascending: sort.key !== key || !sort.ascending })}
                   onSelect={id => { setSelectedId(id); setFactOpen(true); setFeedback(null) }} onOpen={openVendor}/>
               </section>
@@ -259,8 +296,8 @@ function CreateDialog({ onClose, onChoose }: { onClose: () => void; onChoose: (s
     onClose()
   }}>
     <div className="dialog-head"><h2 id="create-title">Thêm nhà cung cấp</h2><button className="icon-only" aria-label="Đóng hộp thoại" onClick={onClose}><X size={18}/></button></div>
-    <button className="choice" onClick={() => onChoose('candidate')}><span><strong>NCC tiềm năng</strong><small>Lưu để tìm nguồn và đánh giá trước khi mua hàng.</small></span><ChevronRight size={17}/></button>
-    <button className="choice" onClick={() => onChoose('draft')}><span><strong>NCC mua hàng</strong><small>Hoàn thiện hồ sơ, gửi duyệt rồi đưa vào giao dịch.</small></span><ChevronRight size={17}/></button>
+    <button className="choice" onClick={() => onChoose('candidate')}><span className="choice-icon"><Search size={19}/></span><span><strong>NCC tiềm năng</strong><small>Lưu để tìm nguồn và đánh giá trước khi mua hàng.</small></span><ArrowUpRight size={17}/></button>
+    <button className="choice" onClick={() => onChoose('draft')}><span className="choice-icon"><Building2 size={19}/></span><span><strong>NCC mua hàng</strong><small>Hoàn thiện hồ sơ, gửi duyệt rồi đưa vào giao dịch.</small></span><ArrowUpRight size={17}/></button>
   </dialog>
 }
 

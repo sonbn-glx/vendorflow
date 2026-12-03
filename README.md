@@ -25,8 +25,9 @@ và số tiền trong dữ liệu mẫu đều giả lập.
 4. Với NCC đang giao dịch, thử tạo đề nghị ngừng rồi quyết định bằng vai trò
    duyệt.
 
-Tìm kiếm hỗ trợ tên có dấu và không dấu, mã NCC và mã số thuế demo. Bộ lọc vòng
-đời, nhóm hàng và CSV áp dụng theo danh sách đang hiển thị. Menu NCC còn có
+Tìm kiếm hỗ trợ tên có dấu và không dấu, mã NCC và mã số thuế demo. Xuất CSV
+áp dụng theo danh sách đang lọc. Bấm **Cột** để xem mã POS, mã số thuế và
+phân khúc. Menu NCC còn có
 điểm sức khỏe SRM, điều kiện giao hàng, cờ thuế và cảnh báo tài liệu hết hạn.
 
 RFQ, giá và PO có các màn hình chỉ đọc chứa dữ liệu minh họa. Hai vai trò trên

@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { CheckCircle2, ChevronRight, CircleAlert, FileText, Plus, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, ClipboardCheck,
+  CreditCard, FileText, History, Plus, Save, Trash2, Truck,
+} from 'lucide-react'
 import { actionLabels, availableActions, categories, documentKinds, formatDate, missingItems, profileTabs, stages } from './model'
 import type { Contact, DocumentRecord, ProfileTab, Vendor, VendorAction } from './model'
 import type { SupplierCategory } from '../types'
+import { VendorMark } from './vendor-mark'
+
+const tabIcons = { legal: FileText, contacts: Truck, finance: CreditCard, assessment: ClipboardCheck, history: History }
 
 export function Status({ stage }: { stage: Vendor['stage'] }) {
   return <span className={'status status-' + stage}>{stages[stage]}</span>
@@ -54,38 +60,41 @@ export function VendorProfile({ initial, isNew, tab, onTab, onClose, onSave, onA
 
   return <>
     <nav className="breadcrumb" aria-label="Điều hướng hồ sơ">
-      <button onClick={onClose}>Danh sách nhà cung cấp</button><ChevronRight size={14}/>
+      <button onClick={onClose}><ArrowLeft size={14} aria-hidden="true"/> Quay lại</button><ChevronRight size={14} aria-hidden="true"/>
       <span>{isNew ? 'Tạo nhà cung cấp' : initial.code}</span>
     </nav>
     <form className="profile-form" onSubmit={save}>
       <div className="page-heading profile-heading">
-        <div>
-          <div className="heading-kicker">{isNew ? 'HỒ SƠ MỚI' : initial.code}</div>
-          <h1>{isNew ? 'Thêm nhà cung cấp' : initial.name}</h1>
+        <div className="heading-main">
+          <VendorMark name={initial.name} category={initial.category} size="large"/>
+          <div>
+            <h1>{isNew ? 'Thêm nhà cung cấp' : initial.name}</h1>
+            <div className="profile-meta"><span className="mono meta">{initial.code}</span><Status stage={vendor.stage}/></div>
+          </div>
         </div>
-        <Status stage={vendor.stage}/>
-      </div>
-      <div className="page-actions">
-        <button type="submit" className="button primary">Lưu hồ sơ</button>
-        <button type="button" className="button" onClick={onClose}>Quay lại</button>
-        {!isNew && availableActions(initial).map(action => <button type="button" className="button" key={action}
-          disabled={vendor !== initial || !canAct(action)}
-          title={vendor !== initial ? 'Lưu hồ sơ trước khi đổi trạng thái' : !canAct(action) ? 'Chọn đúng vai trò demo ở thanh trên' : undefined}
-          onClick={() => onAction(action)}>{actionLabels[action]}</button>)}
+        <div className="page-actions">
+          {!isNew && availableActions(initial).map(action => <button type="button" className="button" key={action}
+            disabled={vendor !== initial || !canAct(action)}
+            title={vendor !== initial ? 'Lưu hồ sơ trước khi đổi trạng thái' : !canAct(action) ? 'Chọn đúng vai trò demo ở thanh trên' : undefined}
+            onClick={() => onAction(action)}>{actionLabels[action]}</button>)}
+          <button type="submit" className="button primary"><Save size={16}/> Lưu hồ sơ</button>
+        </div>
       </div>
       {error && <p className="feedback error" role="alert">{error}</p>}
-      <div className="profile-check">
-        {missing.length ? <CircleAlert size={17}/> : <CheckCircle2 size={17}/>}
-        <div><strong>{missing.length ? 'Cần bổ sung ' + missing.length + ' mục trước khi duyệt' : 'Đủ thông tin để duyệt'}</strong>
-          {missing.length > 0 && <p>{missing.join(' · ')}</p>}</div>
-      </div>
+      {missing.length ? <details className="profile-check needs-info">
+        <summary><CircleAlert size={17} aria-hidden="true"/><strong>Cần bổ sung {missing.length} mục trước khi duyệt</strong><ChevronDown size={16} className="check-chevron" aria-hidden="true"/></summary>
+        <ul>{missing.map(field => <li key={field}>{field}</li>)}</ul>
+      </details> : <div className="profile-check ready"><CheckCircle2 size={17} aria-hidden="true"/><strong>Đủ thông tin để duyệt</strong></div>}
       <nav className="tabs" aria-label="Nhóm thông tin hồ sơ">
-        {(Object.keys(profileTabs) as ProfileTab[]).map(key => <button type="button" key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => onTab(key)}>{profileTabs[key]}</button>)}
+        {(Object.keys(profileTabs) as ProfileTab[]).map(key => {
+          const Icon = tabIcons[key]
+          return <button type="button" key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => onTab(key)}><Icon size={16} aria-hidden="true"/>{profileTabs[key]}</button>
+        })}
       </nav>
 
       {tab === 'legal' && <>
         <section className="panel form-panel">
-          <h2>Thông tin pháp lý</h2>
+          <h2><FileText size={17}/> Thông tin pháp lý</h2>
           <div className="field-grid">
             <label>Tên nhà cung cấp <span className="required">*</span><input value={vendor.name} onChange={event => update('name', event.target.value)}/></label>
             <label>Mã số thuế (demo)<input value={vendor.taxCode} placeholder="DEMO-TAX-…" onChange={event => update('taxCode', event.target.value)}/></label>
